@@ -10,6 +10,7 @@
 import { revalidatePath } from "next/cache";
 import { createProduct, updateProduct, deleteProduct } from "@/lib/gas";
 import type { Product } from "@/types/product";
+import { redirect } from "next/navigation"
 
 function parseProductForm(formData: FormData): Partial<Product> {
   const num = (v: FormDataEntryValue | null) => v === null || v === "" ? 0 : Number(v);
@@ -58,5 +59,5 @@ export async function deleteProductAction(formData: FormData) {
   const result = await deleteProduct(id);
   if (!result.success) throw new Error(result.error || "No se pudo eliminar el producto");
   revalidatePath("/inventario");
-  return { success: true, id };
+  redirect("/inventario");
 }

@@ -7,7 +7,7 @@ import type { User } from "@/types/user";
 import NavLink from "@/components/NavLink";
 import ActiveUserBadge from "@/components/ActiveUserBadge";
 import Sidebar from "@/components/Sidebar";
-import { Home, Package, ArrowLeftRight, User, BarChart3 } from "lucide-react";
+import { Home, Package, ArrowLeftRight, User as UserIcon, BarChart3 } from "lucide-react";
 import "./globals.css";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 
@@ -65,7 +65,7 @@ export default async function RootLayout({
             <NavLink href="/inventario" icon={<Package size={22} strokeWidth={2} aria-hidden="true" />}>Inventario</NavLink>
             <NavLink href="/movimientos" icon={<ArrowLeftRight size={22} strokeWidth={2} aria-hidden="true" />}>Movimientos</NavLink>
             <NavLink href="/reportes" icon={<BarChart3 size={22} strokeWidth={2} aria-hidden="true" />}>Reportes</NavLink>
-            <NavLink href="/perfil" icon={<User size={22} strokeWidth={2} aria-hidden="true" />}>Perfil</NavLink>
+            <NavLink href="/perfil" icon={<UserIcon size={22} strokeWidth={2} aria-hidden="true" />}>Perfil</NavLink>
           </div>
         </nav>
         <ServiceWorkerRegistration />

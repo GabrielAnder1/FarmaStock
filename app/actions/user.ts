@@ -19,7 +19,6 @@ export async function createUserAction(formData: FormData) {
   if (!result.success) throw new Error(result.error || "No se pudo crear el usuario");
 
   revalidatePath("/perfil");
-  return { success: true, message: "Usuario creado" };
 }
 
 export async function updateUserAction(formData: FormData) {
@@ -45,6 +44,5 @@ export async function deleteUserAction(formData: FormData) {
   const result = await deleteUser(id);
   if (!result.success) throw new Error(result.error || "No se pudo eliminar el usuario");
 
-  revalidatePath("/perfil");
-  return { success: true, message: "Usuario eliminado" };
+   revalidatePath("/perfil");
 }

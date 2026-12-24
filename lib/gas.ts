@@ -11,6 +11,9 @@ const GAS_URL = process.env.GAS_URL;
 const GAS_AUTH_TOKEN = process.env.GAS_AUTH_TOKEN;
 
 if (!GAS_URL) throw new Error("Falta GAS_URL en .env.local");
+const BASE_URL: string = GAS_URL;
+
+if (!GAS_URL) throw new Error("Falta GAS_URL en .env.local");
 
 // Headers base para POST (con token si está configurado)
 function postHeaders(): Record<string, string> {
@@ -21,14 +24,14 @@ function postHeaders(): Record<string, string> {
 
 async function gasGet<T>(action: string, params?: Record<string, string>): Promise<GasResponse<T>> {
   const query = new URLSearchParams({ action, ...params });
-  const url = `${GAS_URL}?${query.toString()}`;
+  const url = `${BASE_URL}?${query.toString()}`;
   const res = await fetch(url, { cache: "no-store", next: { revalidate: 30 } });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
   return res.json() as Promise<GasResponse<T>>;
 }
 
 async function gasPost<T>(action: string, data: Record<string, unknown>): Promise<GasResponse<T>> {
-  const res = await fetch(GAS_URL, {
+  const res = await fetch(BASE_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, data, authToken: GAS_AUTH_TOKEN }),

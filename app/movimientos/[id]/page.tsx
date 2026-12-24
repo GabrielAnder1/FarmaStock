@@ -2,7 +2,6 @@
  * ============================================================
  * PÁGINA DETALLE DE MOVIMIENTO - FarmaStock
  * ============================================================
- * Responsive: resumen + ficha del producto lado a lado en lg+.
  */
 import { getMovements, getAllProducts } from "@/lib/gas";
 import type { Movement, Product } from "@/types/product";
@@ -56,7 +55,7 @@ export default async function DetalleMovimientoPage({ params }: PageProps) {
     <section aria-label="Detalle del movimiento">
       <div className="mb-4 flex items-center gap-2">
         <Link href="/movimientos" className="text-marino/60 hover:text-marino text-sm flex items-center gap-1" aria-label="Volver a movimientos">
-          <ArrowLeft size={14} strokeWidth={2.5} aria-hidden="true" />
+          <ArrowLeft size={14} strokeWidth={2.5} aria-hidden={true} />
           <span>Volver</span>
         </Link>
         <h2 className="text-lg font-bold text-marino">Movimiento #{id}</h2>
@@ -67,13 +66,11 @@ export default async function DetalleMovimientoPage({ params }: PageProps) {
       )}
 
       {movement && cfg && (
-        /* 1 col móvil → 2 cols desktop (resumen | producto) */
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Resumen del movimiento */}
           <div className="card">
             <div className="flex items-center gap-3 mb-3">
               <span className={`w-12 h-12 rounded-full flex items-center justify-center ${cfg.bg} ${cfg.color}`}>
-                <cfg.icon size={24} strokeWidth={2.5} aria-hidden="true" />
+                <cfg.icon size={24} strokeWidth={2.5} aria-hidden={true} />
               </span>
               <div>
                 <p className={`text-2xl font-bold leading-none ${cfg.color}`}>
@@ -90,7 +87,6 @@ export default async function DetalleMovimientoPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Producto asociado */}
           {product ? (
             <div className="card">
               <div className="flex items-start justify-between gap-2 mb-3">
@@ -103,18 +99,22 @@ export default async function DetalleMovimientoPage({ params }: PageProps) {
 
               {product.Codigo && (
                 <div className="flex items-center gap-2 bg-marino/5 rounded-lg p-2 mb-3">
-                  <Hash size={14} className="text-marino/60" aria-hidden="true" />
+                  <Hash size={14} className="text-marino/60" aria-hidden={true} />
                   <span className="text-xs font-mono font-semibold text-marino">{product.Codigo}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-3 mb-3">
                 <div className="bg-marino/5 rounded-lg p-3">
-                  <p className="text-[10px] uppercase text-marino/50 mb-1 flex items-center gap-1"><Boxes size={12} aria-hidden="true" /> Stock actual</p>
+                  <p className="text-[10px] uppercase text-marino/50 mb-1 flex items-center gap-1">
+                    <Boxes size={12} aria-hidden={true} /> Stock actual
+                  </p>
                   <p className="text-xl font-bold text-marino">{product.Stock}</p>
                 </div>
                 <div className="bg-marino/5 rounded-lg p-3">
-                  <p className="text-[10px] uppercase text-marino/50 mb-1 flex items-center gap-1"><DollarSign size={12} aria-hidden="true" /> Precio</p>
+                  <p className="text-[10px] uppercase text-marino/50 mb-1 flex items-center gap-1">
+                    <DollarSign size={12} aria-hidden={true} /> Precio
+                  </p>
                   <p className="text-xl font-bold text-marino">{formatCurrency(product.Precio)}</p>
                 </div>
               </div>
@@ -140,10 +140,13 @@ export default async function DetalleMovimientoPage({ params }: PageProps) {
   );
 }
 
-function DetailRow({ icon: Icon, label, value }: { icon: React.ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean }>; label: string; value: string }) {
+function DetailRow({ icon: Icon, label, value }: { icon: React.ElementType; label: string; value: string }) {
   return (
     <div className="flex items-center justify-between text-xs">
-      <span className="text-marino/50 flex items-center gap-1.5"><Icon size={14} aria-hidden="true" />{label}</span>
+      <span className="text-marino/50 flex items-center gap-1.5">
+        <Icon size={14} aria-hidden={true} />
+        {label}
+      </span>
       <span className="font-medium text-marino text-right truncate max-w-[60%]">{value}</span>
     </div>
   );

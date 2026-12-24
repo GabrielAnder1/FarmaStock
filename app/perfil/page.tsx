@@ -56,7 +56,7 @@ export default async function PerfilPage() {
           <UserPlus size={16} strokeWidth={2.5} aria-hidden="true" />
           Agregar usuario
         </h3>
-        <form action={createUserAction} className="space-y-3">
+        <form action={async (formData: FormData) => { await createUserAction(formData);}} className="space-y-3">
           <div>
             <label htmlFor="Nombre" className="block text-xs font-medium text-marino/70 mb-1">
               Nombre <span className="text-ambar">*</span>
