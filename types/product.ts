@@ -2,26 +2,37 @@
  * ============================================================
  * TIPOS - FarmaStock
  * ============================================================
- * Refleja la estructura exacta de la hoja 'Productos' en Sheets.
+ * Columnas: ID | Codigo | Nombre | Categoria | Lote | Vencimiento |
+ *           Laboratorio | TipoReceta | Stock | StockMin | StockMax | Precio | Ubicacion | Actualizado
  */
 
 export interface Product {
   ID: number;
+  Codigo: string;
   Nombre: string;
   Categoria: string;
   Lote: string;
-  Vencimiento: string; // ISO 8601
+  Vencimiento: string;
   Laboratorio: string;
-  TipoReceta: string; // "Con receta" | "Sin receta"
+  TipoReceta: string;
   Stock: number;
+  StockMin: number; // nuevo: umbral mínimo personalizado
+  StockMax: number; // nuevo: umbral máximo personalizado
   Precio: number;
   Ubicacion: string;
-  Actualizado: string; // ISO 8601
+  Actualizado: string;
 }
 
-/**
- * Respuesta estándar del endpoint GAS (doGet)
- */
+export interface Movement {
+  ID: number;
+  Fecha: string;
+  ProductoID: number;
+  Tipo: "entrada" | "salida" | "ajuste";
+  Cantidad: number;
+  Usuario: string;
+  Nota: string;
+}
+
 export interface GasResponse<T> {
   success: boolean;
   data?: T;
@@ -29,9 +40,6 @@ export interface GasResponse<T> {
   error?: string;
 }
 
-/**
- * Utilidades de formato para UI
- */
 export const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat("es-CO", {
     style: "currency",
@@ -51,9 +59,6 @@ export const formatDate = (iso: string): string => {
   });
 };
 
-/**
- * Días hasta vencimiento (negativo = ya vencido)
- */
 export const daysUntilExpiry = (iso: string): number => {
   if (!iso) return Infinity;
   const exp = new Date(iso).getTime();
@@ -62,14 +67,38 @@ export const daysUntilExpiry = (iso: string): number => {
 };
 
 /**
- * Movimiento de inventario (hoja 'Movimientos' en Sheets)
+ * Determina si un producto tiene stock bajo según su StockMin personalizado.
+ * Fallback a 20 si StockMin no está definido.
  */
-export interface Movement {
-  ID: number;
-  Fecha: string;
-  ProductoID: number;
-  Tipo: "entrada" | "salida" | "ajuste";
-  Cantidad: number;
-  Usuario: string;
-  Nota: string;
-}
+export const isLowStock = (product: Product): boolean => {
+  const stock = Number(product.Stock) || 0;
+  const min = Number(product.StockMin);
+  if (isNaN(min) || min === 0) return stock <= 20;
+  return stock < min;
+};
+
+/**
+ * Convierte array de productos a string CSV.
+ * Incluye headers y escapa comillas/comas.
+ */
+export const productsToCSV = (products: Product[]): string => {
+  const headers = [
+    'ID', 'Codigo', 'Nombre', 'Categoria', 'Lote', 'Vencimiento',
+    'Laboratorio', 'TipoReceta', 'Stock', 'StockMin', 'StockMax',
+    'Precio', 'Ubicacion', 'Actualizado'
+  ];
+
+  const escape = (v: unknown): string => {
+    const s = String(v ?? '');
+    if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+    return s;
+  };
+
+  const rows = products.map(p =>
+    headers.map(h => escape((p as any)[h] ?? '')).join(',')
+  );
+
+  return [headers.join(','), ...rows].join('\n');
+};

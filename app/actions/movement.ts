@@ -4,12 +4,19 @@
  * ============================================================
  * SERVER ACTIONS - Movimientos (FarmaStock)
  * ============================================================
- * Registra entrada/salida/ajuste. GAS actualiza el stock
- * automáticamente. NO usa redirect() para evitar el error
- * NEXT_REDIRECT de Next.js 16 con useTransition.
+ * - createMovementAction: 1 movimiento (modo simple)
+ * - createMovementsBatchAction: N movimientos (modo masivo)
  */
 import { revalidatePath } from "next/cache";
 import { registerMovement } from "@/lib/gas";
+
+interface MovementRow {
+  id: string;
+  productoId: string;
+  tipo: "entrada" | "salida" | "ajuste";
+  cantidad: string;
+  nota: string;
+}
 
 export async function createMovementAction(formData: FormData) {
   const productoId = Number(formData.get("ProductoID"));
@@ -36,6 +43,45 @@ export async function createMovementAction(formData: FormData) {
   revalidatePath("/inventario");
   revalidatePath("/");
   
-  // Retornar resultado en vez de redirect() para evitar NEXT_REDIRECT
   return { success: true, message: "Movimiento registrado" };
+}
+
+/**
+ * Procesa N movimientos en paralelo. Reporta cuántos fallaron.
+ */
+export async function createMovementsBatchAction(rows: MovementRow[], usuarioId: string) {
+  const usuario = usuarioId ? `Usuario_${usuarioId}` : "Admin";
+  let updated = 0;
+  let failed = 0;
+
+  // Procesar secuencialmente para evitar rate limits de GAS
+  for (const row of rows) {
+    try {
+      const productoId = Number(row.productoId);
+      const cantidad = Number(row.cantidad);
+      if (!productoId || isNaN(cantidad) || cantidad < 0) {
+        failed++;
+        continue;
+      }
+
+      const result = await registerMovement({
+        ProductoID: productoId,
+        Tipo: row.tipo,
+        Cantidad: cantidad,
+        Usuario: usuario,
+        Nota: row.nota || "Edición masiva",
+      });
+
+      if (result.success) updated++;
+      else failed++;
+    } catch {
+      failed++;
+    }
+  }
+
+  revalidatePath("/movimientos");
+  revalidatePath("/inventario");
+  revalidatePath("/");
+
+  return { success: true, updated, failed };
 }

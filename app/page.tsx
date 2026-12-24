@@ -1,13 +1,12 @@
 /**
  * ============================================================
- * DASHBOARD (Home) - FarmaStock
+ * DASHBOARD - FarmaStock
  * ============================================================
- * Server Component: carga productos + usuarios. El saludo y el
- * banner se delegan a <Greeting> (Client Component) porque
- * dependen de localStorage.
+ * Server Component. Alertas de stock bajo usan StockMin personalizado.
+ * El email del usuario se muestra en el header vía ActiveUserBadge.
  */
 import { getAllProducts, getUsers } from "@/lib/gas";
-import { formatCurrency, daysUntilExpiry } from "@/types/product";
+import { formatCurrency, daysUntilExpiry, isLowStock } from "@/types/product";
 import type { Product } from "@/types/product";
 import type { User } from "@/types/user";
 import Link from "next/link";
@@ -15,11 +14,9 @@ import Greeting from "@/components/Greeting";
 import { Package, Boxes, DollarSign, AlertTriangle, ArrowRight } from "lucide-react";
 
 export const instant = false;
+export const metadata = { title: "FarmaStock | Dashboard", description: "Resumen del inventario farmacéutico" };
 
-export const metadata = {
-  title: "FarmaStock | Dashboard",
-  description: "Resumen del inventario farmacéutico",
-};
+const MAX_ALERTS_PER_TYPE = 5;
 
 export default async function DashboardPage() {
   let products: Product[] = [];
@@ -27,10 +24,7 @@ export default async function DashboardPage() {
   let error: string | null = null;
 
   try {
-    const [prodResult, userResult] = await Promise.all([
-      getAllProducts(),
-      getUsers(),
-    ]);
+    const [prodResult, userResult] = await Promise.all([getAllProducts(), getUsers()]);
     if (prodResult.success && prodResult.data) products = prodResult.data;
     if (userResult.success && userResult.data) users = userResult.data;
     else error = prodResult.error || "Respuesta inesperada";
@@ -38,170 +32,67 @@ export default async function DashboardPage() {
     error = e instanceof Error ? e.message : "Error de conexión";
   }
 
-  // ---- Métricas ----
   const totalSkus = products.length;
   const totalUnits = products.reduce((acc, p) => acc + (Number(p.Stock) || 0), 0);
-  const totalValue = products.reduce(
-    (acc, p) => acc + (Number(p.Stock) || 0) * (Number(p.Precio) || 0),
-    0
-  );
-  const expiring30 = products.filter((p) => {
-    const d = daysUntilExpiry(p.Vencimiento);
-    return d >= 0 && d <= 30;
-  });
+  const totalValue = products.reduce((acc, p) => acc + (Number(p.Stock) || 0) * (Number(p.Precio) || 0), 0);
+
   const expired = products.filter((p) => daysUntilExpiry(p.Vencimiento) < 0);
-  const lowStock = products.filter((p) => (Number(p.Stock) || 0) <= 20);
+  const expiring30 = products.filter((p) => { const d = daysUntilExpiry(p.Vencimiento); return d >= 0 && d <= 30; });
+  const lowStock = products.filter((p) => isLowStock(p));
   const totalAlerts = expired.length + expiring30.length + lowStock.length;
 
   return (
     <section aria-label="Dashboard de inventario">
-      {/* Saludo + banner dinámicos según usuario activo */}
       <Greeting users={users} />
+      {error && <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-4">No se pudo cargar el dashboard: {error}</div>}
 
-      {error && (
-        <div
-          role="alert"
-          className="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg mb-4"
-        >
-          No se pudo cargar el dashboard: {error}
-        </div>
-      )}
-
-      {/* Grid de métricas */}
-      <div className="grid grid-cols-2 gap-3 mb-5">
-        <div className="card flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-marino/5 flex items-center justify-center shrink-0">
-            <Package size={18} className="text-marino" strokeWidth={2} />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-marino/50">
-              Productos
-            </p>
-            <p className="text-2xl font-bold text-marino leading-none">
-              {totalSkus}
-            </p>
-            <p className="text-[10px] text-marino/50 mt-1">SKUs activos</p>
-          </div>
-        </div>
-
-        <div className="card flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-marino/5 flex items-center justify-center shrink-0">
-            <Boxes size={18} className="text-marino" strokeWidth={2} />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-marino/50">
-              Unidades
-            </p>
-            <p className="text-2xl font-bold text-marino leading-none">
-              {totalUnits.toLocaleString("es-CO")}
-            </p>
-            <p className="text-[10px] text-marino/50 mt-1">En stock</p>
-          </div>
-        </div>
-
-        <div className="card flex items-start gap-3">
-          <div className="w-9 h-9 rounded-lg bg-marino/5 flex items-center justify-center shrink-0">
-            <DollarSign size={18} className="text-marino" strokeWidth={2} />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-marino/50">
-              Valor inv.
-            </p>
-            <p className="text-xl font-bold text-marino leading-none">
-              {formatCurrency(totalValue)}
-            </p>
-            <p className="text-[10px] text-marino/50 mt-1">Precio × stock</p>
-          </div>
-        </div>
-
-        <div className="card flex items-start gap-3 border-ambar/40">
-          <div className="w-9 h-9 rounded-lg bg-ambar/10 flex items-center justify-center shrink-0">
-            <AlertTriangle size={18} className="text-ambar" strokeWidth={2} />
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-ambar">
-              Alertas
-            </p>
-            <p className="text-2xl font-bold text-ambar leading-none">
-              {totalAlerts}
-            </p>
-            <p className="text-[10px] text-marino/50 mt-1">Requieren acción</p>
-          </div>
-        </div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+        <MetricCard icon={<Package size={18} strokeWidth={2} />} label="Productos" value={String(totalSkus)} sub="SKUs activos" />
+        <MetricCard icon={<Boxes size={18} strokeWidth={2} />} label="Unidades" value={totalUnits.toLocaleString("es-CO")} sub="En stock" />
+        <MetricCard icon={<DollarSign size={18} strokeWidth={2} />} label="Valor inv." value={formatCurrency(totalValue)} sub="Precio × stock" />
+        <MetricCard icon={<AlertTriangle size={18} strokeWidth={2} />} label="Alertas" value={String(totalAlerts)} sub="Requieren acción" highlight />
       </div>
 
-      {/* Alertas */}
       <h3 className="text-sm font-bold text-marino mb-2">Alertas</h3>
       <div className="space-y-2 mb-5">
-        {expired.length > 0 && (
-          <AlertRow
-            color="red"
-            label={`${expired.length} vencido(s)`}
-            names={expired.map((p) => p.Nombre).slice(0, 3)}
-          />
-        )}
-        {expiring30.length > 0 && (
-          <AlertRow
-            color="amber"
-            label={`${expiring30.length} por vencer (≤30d)`}
-            names={expiring30.map((p) => p.Nombre).slice(0, 3)}
-          />
-        )}
-        {lowStock.length > 0 && (
-          <AlertRow
-            color="amber"
-            label={`${lowStock.length} con stock bajo (≤20)`}
-            names={lowStock.map((p) => p.Nombre).slice(0, 3)}
-          />
-        )}
-        {totalAlerts === 0 && !error && (
-          <p className="text-xs text-marino/50 text-center py-4">
-            Sin alertas. Inventario en orden. ✓
-          </p>
-        )}
-      </div>
-
-      {/* Accesos rápidos */}
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          href="/inventario"
-          className="btn-primary text-sm py-3 px-6 flex items-center justify-center gap-2"
-        >
-          <Package size={16} strokeWidth={2.5} aria-hidden="true" />
-          <span>Inventario</span>
-        </Link>
-        <Link
-          href="/movimientos"
-          className="bg-marino text-lino text-sm font-semibold py-3 px-6 rounded-lg active:scale-95 transition-transform flex items-center justify-center gap-2"
-        >
-          <ArrowRight size={16} strokeWidth={2.5} aria-hidden="true" />
-          <span>Movimientos</span>
-        </Link>
+        {totalAlerts === 0 && !error && <p className="text-xs text-marino/50 text-center py-4">Sin alertas. Inventario en orden. ✓</p>}
+        {expired.length > 0 && <AlertSection filter="expired" color="red" title={`${expired.length} vencido(s)`} products={expired.slice(0, MAX_ALERTS_PER_TYPE)} total={expired.length} />}
+        {expiring30.length > 0 && <AlertSection filter="expiring" color="amber" title={`${expiring30.length} por vencer (≤30d)`} products={expiring30.slice(0, MAX_ALERTS_PER_TYPE)} total={expiring30.length} />}
+        {lowStock.length > 0 && <AlertSection filter="lowstock" color="amber" title={`${lowStock.length} con stock bajo`} products={lowStock.slice(0, MAX_ALERTS_PER_TYPE)} total={lowStock.length} />}
       </div>
     </section>
   );
 }
 
-function AlertRow({
-  color,
-  label,
-  names,
-}: {
-  color: "red" | "amber";
-  label: string;
-  names: string[];
-}) {
-  const colorClass =
-    color === "red"
-      ? "border-red-200 bg-red-50 text-red-700"
-      : "border-ambar/30 bg-ambar/10 text-marino";
+function MetricCard({ icon, label, value, sub, highlight }: { icon: React.ReactNode; label: string; value: string; sub: string; highlight?: boolean }) {
+  return (
+    <div className={`card flex items-start gap-3 ${highlight ? "border-ambar/40" : ""}`}>
+      <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${highlight ? "bg-ambar/10 text-ambar" : "bg-marino/5 text-marino"}`}>{icon}</div>
+      <div className="min-w-0">
+        <p className={`text-[10px] uppercase tracking-wide ${highlight ? "text-ambar" : "text-marino/50"}`}>{label}</p>
+        <p className={`text-2xl font-bold leading-none truncate ${highlight ? "text-ambar" : "text-marino"}`}>{value}</p>
+        <p className="text-[10px] text-marino/50 mt-1">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+function AlertSection({ filter, color, title, products, total }: { filter: "expired" | "expiring" | "lowstock"; color: "red" | "amber"; title: string; products: Product[]; total: number }) {
+  const colorClass = color === "red" ? "border-red-200 bg-red-50" : "border-ambar/30 bg-ambar/10";
+  const textColor = color === "red" ? "text-red-700" : "text-marino";
   return (
     <div className={`border rounded-lg p-3 ${colorClass}`}>
-      <p className="text-xs font-semibold mb-1">{label}</p>
-      <p className="text-[11px] opacity-80 truncate">
-        {names.join(" · ")}
-        {names.length > 3 ? "…" : ""}
-      </p>
+      <div className="flex items-center justify-between mb-2">
+        <p className={`text-xs font-semibold ${textColor}`}>{title}</p>
+        {total > MAX_ALERTS_PER_TYPE && (
+          <Link href={`/inventario?filter=${filter}`} className="text-[11px] font-semibold text-ambar hover:underline flex items-center gap-1">
+            Ver todos <ArrowRight size={10} strokeWidth={2.5} aria-hidden="true" />
+          </Link>
+        )}
+      </div>
+      <ul className="space-y-1">
+        {products.map((p) => <li key={p.ID} className="text-[11px] text-marino/80 truncate">• {p.Nombre}</li>)}
+      </ul>
     </div>
   );
 }

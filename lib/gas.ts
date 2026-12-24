@@ -2,20 +2,27 @@
  * ============================================================
  * CLIENTE API - Google Apps Script (FarmaStock)
  * ============================================================
+ * Envía token Bearer en cada POST para autenticación.
  */
 import type { GasResponse, Product, Movement } from "@/types/product";
 import type { User } from "@/types/user";
 
 const GAS_URL = process.env.GAS_URL;
+const GAS_AUTH_TOKEN = process.env.GAS_AUTH_TOKEN;
 
-if (!GAS_URL) {
-  throw new Error("Falta la variable de entorno GAS_URL en .env.local");
+if (!GAS_URL) throw new Error("Falta GAS_URL en .env.local");
+
+// Headers base para POST (con token si está configurado)
+function postHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (GAS_AUTH_TOKEN) headers["Authorization"] = `Bearer ${GAS_AUTH_TOKEN}`;
+  return headers;
 }
 
 async function gasGet<T>(action: string, params?: Record<string, string>): Promise<GasResponse<T>> {
   const query = new URLSearchParams({ action, ...params });
   const url = `${GAS_URL}?${query.toString()}`;
-  const res = await fetch(url, { cache: "no-store", next: { revalidate: 0 } });
+  const res = await fetch(url, { cache: "no-store", next: { revalidate: 30 } });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
   return res.json() as Promise<GasResponse<T>>;
 }
@@ -24,7 +31,7 @@ async function gasPost<T>(action: string, data: Record<string, unknown>): Promis
   const res = await fetch(GAS_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, data }),
+    body: JSON.stringify({ action, data, authToken: GAS_AUTH_TOKEN }),
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
@@ -35,7 +42,7 @@ async function gasPost<T>(action: string, data: Record<string, unknown>): Promis
 export const getAllProducts = () => gasGet<Product[]>("getAll");
 export const getProductsByCategory = (category: string) => gasGet<Product[]>("getByCategory", { category });
 export const getExpiringProducts = (days?: number) => gasGet<Product[]>("getExpiring", days ? { days: String(days) } : undefined);
-export const getLowStockProducts = (threshold?: number) => gasGet<Product[]>("getLowStock", threshold ? { threshold: String(threshold) } : undefined);
+export const getLowStockProducts = () => gasGet<Product[]>("getLowStock");
 
 // Movimientos
 export const getMovements = (productId?: string) => gasGet<Movement[]>("getMovements", productId ? { productId } : undefined);

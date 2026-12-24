@@ -2,6 +2,7 @@
  * ============================================================
  * PÁGINA DETALLE/EDICIÓN - FarmaStock
  * ============================================================
+ * Server Component. Elimina producto vía deleteProductAction.
  */
 import { getAllProducts } from "@/lib/gas";
 import ProductForm from "@/components/ProductForm";
@@ -9,7 +10,7 @@ import { deleteProductAction } from "@/app/actions/product";
 import Link from "next/link";
 import type { Product } from "@/types/product";
 import type { Metadata } from "next";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Hash, Trash2 } from "lucide-react";
 
 export const instant = false;
 
@@ -54,20 +55,32 @@ export default async function EditarProductoPage({ params }: PageProps) {
       )}
 
       {product && (
-        <div className="card mb-4">
-          <ProductForm product={product} />
-        </div>
-      )}
+        <>
+          {product.Codigo && (
+            <div className="card mb-4 flex items-center gap-3 bg-marino/5">
+              <div className="w-9 h-9 rounded-lg bg-marino/10 flex items-center justify-center shrink-0">
+                <Hash size={18} className="text-marino" strokeWidth={2} />
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wide text-marino/50">Código</p>
+                <p className="text-lg font-bold font-mono text-marino leading-none">{product.Codigo}</p>
+              </div>
+            </div>
+          )}
 
-      {product && (
-        <form action={deleteProductAction} className="card border-red-200" aria-label="Eliminar producto">
-          <input type="hidden" name="ID" value={product.ID} />
-          <p className="text-xs text-marino/60 mb-3">Esta acción es permanente. El producto se eliminará de la hoja de cálculo.</p>
-          <button type="submit" className="w-full py-3 px-6 rounded-lg font-semibold text-sm bg-red-50 text-red-700 border border-red-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
-            <Trash2 size={16} strokeWidth={2.5} aria-hidden="true" />
-            <span>Eliminar producto</span>
-          </button>
-        </form>
+          <div className="card mb-4">
+            <ProductForm product={product} />
+          </div>
+
+          <form action={deleteProductAction} className="card border-red-200" aria-label="Eliminar producto">
+            <input type="hidden" name="ID" value={product.ID} />
+            <p className="text-xs text-marino/60 mb-3">Esta acción es permanente. El producto se eliminará de la hoja de cálculo.</p>
+            <button type="submit" className="w-full py-3 px-6 rounded-lg font-semibold text-sm bg-red-50 text-red-700 border border-red-200 active:scale-95 transition-transform flex items-center justify-center gap-2">
+              <Trash2 size={16} strokeWidth={2.5} aria-hidden="true" />
+              <span>Eliminar producto</span>
+            </button>
+          </form>
+        </>
       )}
     </section>
   );
