@@ -4,6 +4,8 @@
  * ============================================================
  * SERVER ACTIONS - Usuarios (FarmaStock)
  * ============================================================
+ * Todas retornan void (los <form action> en Server Components
+ * no aceptan funciones que devuelvan objeto).
  */
 import { revalidatePath } from "next/cache";
 import { createUser, updateUser, deleteUser } from "@/lib/gas";
@@ -34,7 +36,6 @@ export async function updateUserAction(formData: FormData) {
   if (!result.success) throw new Error(result.error || "No se pudo actualizar el usuario");
 
   revalidatePath("/perfil");
-  return { success: true, message: "Usuario actualizado" };
 }
 
 export async function deleteUserAction(formData: FormData) {
@@ -44,5 +45,5 @@ export async function deleteUserAction(formData: FormData) {
   const result = await deleteUser(id);
   if (!result.success) throw new Error(result.error || "No se pudo eliminar el usuario");
 
-   revalidatePath("/perfil");
+  revalidatePath("/perfil");
 }

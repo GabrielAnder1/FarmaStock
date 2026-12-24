@@ -2,7 +2,7 @@
  * ============================================================
  * PÁGINA PERFIL - FarmaStock
  * ============================================================
- * Gestión de usuarios y selector de usuario activo.
+ * Server Component. Gestión de usuarios + selector de activo.
  */
 import { getUsers } from "@/lib/gas";
 import UserSelector from "@/components/UserSelector";
@@ -41,7 +41,6 @@ export default async function PerfilPage() {
         </div>
       )}
 
-      {/* Selector de usuario activo */}
       <div className="mb-5">
         <h3 className="text-sm font-bold text-marino mb-2">Usuario activo</h3>
         <p className="text-[11px] text-marino/50 mb-3">
@@ -50,13 +49,12 @@ export default async function PerfilPage() {
         <UserSelector users={users} />
       </div>
 
-      {/* Formulario para agregar usuario */}
       <div className="card">
         <h3 className="text-sm font-bold text-marino mb-3 flex items-center gap-2">
-          <UserPlus size={16} strokeWidth={2.5} aria-hidden="true" />
+          <UserPlus size={16} strokeWidth={2.5} aria-hidden={true} />
           Agregar usuario
         </h3>
-        <form action={async (formData: FormData) => { await createUserAction(formData);}} className="space-y-3">
+        <form action={createUserAction} className="space-y-3">
           <div>
             <label htmlFor="Nombre" className="block text-xs font-medium text-marino/70 mb-1">
               Nombre <span className="text-ambar">*</span>
